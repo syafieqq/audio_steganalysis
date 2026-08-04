@@ -97,30 +97,66 @@ The rationale for each proposed group:
 
 ## 3. Running it
 
-```bash
-python3 -m venv .venv && .venv/bin/pip install numpy scipy scikit-learn
+### 3.1 Install
 
-# get a real corpus (ESC-50: 2000 field recordings, 44.1 kHz mono 16-bit WAV)
+Python 3.9 or newer and three packages. `ffmpeg` is needed only by
+`fetch_corpus.py`, to decode a downloaded corpus — the rest of the pipeline reads
+and writes WAV through the standard library.
+
+```bash
+git clone https://github.com/syafieqq/audio_steganalysis.git
+cd audio_steganalysis
+
+python3 -m venv .venv
+.venv/bin/pip install numpy scipy scikit-learn
+
+# macOS: brew install ffmpeg    Debian/Ubuntu: apt install ffmpeg
+```
+
+Activate the environment (`source .venv/bin/activate`) or prefix every command
+with `.venv/bin/python` — the examples below assume `python` is the venv's.
+
+### 3.2 First run, no download
+
+`run_experiment.py` and `ablation.py` fall back to a synthetic surrogate corpus
+when `--audio-dir` is omitted, so this works immediately with nothing downloaded:
+
+```bash
+python run_experiment.py
+```
+
+That prints Table 4 — SVM, calibrated, holdout — over the 4 algorithms × 6 kernels
+× 4 sampling schemes grid, then the 10-fold version, and writes
+`results/accuracy.csv`. The surrogate is a stand-in for smoke-testing and for the
+ablations; it is easier than real audio by roughly eight points at high payload, so
+don't quote its numbers (§4).
+
+### 3.3 Getting a real corpus
+
+ESC-50 is 2000 environmental field recordings, 44.1 kHz mono 16-bit, and is what
+every ESC-50 number in §4 comes from:
+
+```bash
 curl -LO https://github.com/karolpiczak/ESC-50/archive/refs/heads/master.zip
 unzip -q master.zip
 python fetch_corpus.py ESC-50-master/audio --out corpora/esc50 -n 300 \
        --sample-rate 44100 --duration 2.0
-
-python run_experiment.py --audio-dir corpora/esc50 \
-       --sample-rate 44100 --duration 2.0 --n-cover 300     # real audio
-python run_experiment.py                      # SVM, holdout + 10-fold
-python run_experiment.py --full --sweep       # all 4 tables + payload sweep
-python run_experiment.py --no-calibration     # calibration ablation
-python run_experiment.py --paper-split        # row-level split, as published
-python ablation.py --rate 0.10                # which features carry the evidence
 ```
-
-Results land in `results/` as CSV plus the printed tables. `--save-samples` writes
-one cover and four stego WAVs so you can listen to each algorithm.
 
 `fetch_corpus.py` decodes anything ffmpeg reads and cuts one fixed-length clip per
 source file — one per file, not several, because two clips cut from one recording
 would leak across a train/test split the same way a cover and its own stego would.
+It takes a positional source directory (searched recursively) and:
+
+| flag | default | meaning |
+|---|---|---|
+| `--out` | *required* | output directory for the WAVs |
+| `-n`, `--n-clips` | 300 | how many clips to write |
+| `--sample-rate` | config (16000) | output rate; **match the corpus** |
+| `--duration` | config (2.0) | clip length in seconds |
+| `--skip` | 0.5 | seconds to skip at the head of each file |
+| `--min-rms` | 200.0 | reject clips quieter than this, so silence isn't used as a cover |
+
 Keep `--sample-rate` equal to the corpus rate: resampling recomputes every sample
 and destroys exactly the LSB structure the group-11 features are there to measure.
 
@@ -128,6 +164,86 @@ Note that `openslr.org` and its mirrors, which host LibriSpeech and TIMIT, were
 effectively unreachable from here (~1 MB/min, so a 337 MB download would take
 hours). ESC-50 from GitHub pulled at 5.5 MB/s. If you want speech rather than
 environmental sound, budget time for the download or find a mirror.
+
+### 3.4 The four entry points
+
+**`run_experiment.py`** — the main grid. Embeds each of the four algorithms into
+every cover, extracts 337 features, and trains SVM (and optionally SVM-PSO) across
+every kernel and sampling scheme.
+
+```bash
+# the full ESC-50 run that produced §4: all four tables plus the payload sweep
+python run_experiment.py --audio-dir corpora/esc50 \
+       --sample-rate 44100 --duration 2.0 --n-cover 300 \
+       --full --sweep --save-samples --tag _esc50
+```
+
+| flag | default | meaning |
+|---|---|---|
+| `--audio-dir` | *synthetic* | directory of WAVs from `fetch_corpus.py` |
+| `--n-cover` | 120 | number of cover clips |
+| `--sample-rate` / `--duration` | 16000 / 2.0 | must match the corpus |
+| `--rate` | 0.50 | payload as a fraction of capacity |
+| `--full` | off | all four tables (adds SVM-PSO and the 10-fold variants) |
+| `--sweep` | off | repeat at several payloads |
+| `--sweep-rates` | 0.02 0.05 0.10 0.25 0.50 | payloads for the sweep |
+| `--no-calibration` | off | disable calibration, for the ablation in §4 |
+| `--paper-split` | off | row-level split as published, instead of clip-disjoint |
+| `--pso-particles` / `--pso-iters` | 8 / 8 | PSO search budget |
+| `--save-samples` | off | write one cover and four stego WAVs to `results/` |
+| `--tag` | *empty* | suffix for the output filenames |
+| `--seed` | 20260803 | RNG seed |
+
+**`ablation.py`** — which features actually carry the evidence. Runs the three
+feature sets (274 paper mirror, 63 proposed audio, full 337) and each group on its
+own, then the calibration on/off comparison. This is what produced the central
+table in §4.
+
+```bash
+python ablation.py --audio-dir corpora/esc50 \
+       --sample-rate 44100 --duration 2.0 --rate 0.10 --tag _esc50
+```
+
+Takes `--audio-dir`, `--n-cover` (default 120), `--rate` (default 0.10),
+`--sample-rate`, `--duration`, `--seed`, `--tag`.
+
+**`cross_class.py`** — the class-disjoint test, this repository's equivalent of the
+paper's INRIA → UCID setup. Cuts ESC-50's 50 sound classes into two disjoint
+halves, trains on one and tests on the other, both directions averaged. Requires a
+real corpus, since the synthetic surrogate has no sound classes.
+
+```bash
+python cross_class.py --audio-dir corpora/esc50 \
+       --sample-rate 44100 --duration 2.0 --rate 0.10
+```
+
+Takes `--audio-dir` (**required**), `--n-cover` (default 300), `--rate` (default
+0.10), `--sample-rate`, `--duration`, `--seed`, `--tag` (default `_esc50`).
+
+**`fetch_corpus.py`** — corpus preparation, covered in §3.3 above.
+
+### 3.5 What comes out
+
+Everything lands in `results/`, with `--tag` appended to each filename so runs
+don't overwrite each other:
+
+| file | from | contents |
+|---|---|---|
+| `accuracy<tag>.csv` | `run_experiment.py` | one row per algorithm × kernel × sampling × classifier |
+| `config<tag>.json` | `run_experiment.py` | the full resolved `Config`, so a run is reproducible |
+| `ablation<tag>.csv` | `ablation.py` | accuracy per feature set and per group |
+| `cross_class<tag>.csv` | `cross_class.py` | class-disjoint accuracy, both directions |
+| `cover.wav`, `stego_*.wav` | `--save-samples` | one cover and its four stego versions, to listen to |
+
+The tables in §4 are also printed to stdout as they are computed; the committed
+`results/full_run.log` and `results/full_run_esc50.log` are those transcripts for
+the synthetic and ESC-50 runs. On 300 ESC-50 clips, feature extraction is about a
+minute and the full `--full --sweep` grid takes appreciably longer, dominated by
+the PSO fits.
+
+The committed CSVs under `results/` are the outputs behind every number in §4, so
+you can check the tables without rerunning anything. `corpora/` is not committed —
+it is regenerated by `fetch_corpus.py`, and ESC-50 is CC BY-NC.
 
 ### Two methodological departures, both deliberate
 
