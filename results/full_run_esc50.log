@@ -1,0 +1,96 @@
+Audio blind steganalysis - feature-based classification
+  corpus        : corpora/esc50 (300 covers, 2.0s @ 44100 Hz)
+  frame         : 512 samples (calibration shift 256)
+  payload       : 50%
+  calibration   : on
+  split         : clip-disjoint (leak-free)
+  features      : 337 = 274 paper-mirror + 63 audio-specific
+
+Extracting features
+  cover      : 300 clips, 337 features (5.4s)
+  LSBR       : 300 stego clips, SNR  72.3 dB (6.6s)
+  LSBM       : 300 stego clips, SNR  72.3 dB (7.0s)
+  SVD        : 300 stego clips, SNR  49.9 dB (25.0s)
+  F5A        : 300 stego clips, SNR  31.8 dB (9.4s)
+
+Table 4  - SVM, calibrated, holdout
+  LSBR       best  95.56%  (radial, shuffle)
+  LSBM       best  95.56%  (radial, shuffle)
+  SVD        best  99.44%  (anova, linear)
+  F5A        best 100.00%  (dot, linear)
+
+Table 4  - SVM, calibrated, holdout
+----------------------------------------------------------------------
+            kernel             linear    shuffle stratified  automatic
+LSBR        dot                 89.44      91.67      89.44      91.67
+            radial              91.11      95.56      91.11      95.56
+            polynomial          77.78      86.67      77.78      86.67
+            multiquadric        32.78      26.11      32.78      26.11
+            epanechnikov        61.67      66.67      61.67      66.67
+            anova               91.11      93.33      91.11      93.33
+LSBM        dot                 90.00      90.00      90.00      90.00
+            radial              91.11      95.56      91.11      95.56
+            polynomial          78.89      83.33      78.89      83.33
+            multiquadric        29.44      25.00      29.44      25.00
+            epanechnikov        61.11      65.56      61.11      65.56
+            anova               92.22      92.78      92.22      92.78
+SVD         dot                 97.22      98.89      97.22      98.89
+            radial              93.33      97.22      93.33      97.22
+            polynomial          88.33      90.56      88.33      90.56
+            multiquadric         7.22       3.89       7.22       3.89
+            epanechnikov        63.89      70.00      63.89      70.00
+            anova               99.44      99.44      99.44      99.44
+F5A         dot                100.00     100.00     100.00     100.00
+            radial             100.00      99.44     100.00      99.44
+            polynomial          85.56      88.89      85.56      88.89
+            multiquadric         0.00       0.56       0.00       0.56
+            epanechnikov        68.89      71.11      68.89      71.11
+            anova              100.00     100.00     100.00     100.00
+----------------------------------------------------------------------
+
+Table 6  - SVM, calibrated, 10-fold cross-validation
+  LSBR       best  94.17%  (anova, linear)
+  LSBM       best  94.33%  (radial, linear)
+  SVD        best  99.17%  (anova, linear)
+  F5A        best  99.67%  (dot, linear)
+
+Table 6  - SVM, calibrated, 10-fold cross-validation
+----------------------------------------------------------------------
+            kernel             linear    shuffle stratified  automatic
+LSBR        dot                 92.33      91.83      92.33      91.83
+            radial              94.00      93.67      94.00      93.67
+            polynomial          84.50      85.50      84.50      85.50
+            multiquadric        26.17      25.17      26.17      25.17
+            epanechnikov        64.00      63.33      64.00      63.33
+            anova               94.17      92.83      94.17      92.83
+LSBM        dot                 92.00      91.00      92.00      91.00
+            radial              94.33      94.00      94.33      94.00
+            polynomial          85.00      85.00      85.00      85.00
+            multiquadric        24.83      23.50      24.83      23.50
+            epanechnikov        63.67      63.33      63.67      63.33
+            anova               94.00      93.83      94.00      93.83
+SVD         dot                 98.33      98.33      98.33      98.33
+            radial              96.33      96.17      96.33      96.17
+            polynomial          93.00      93.83      93.00      93.83
+            multiquadric         5.83       5.67       5.83       5.67
+            epanechnikov        66.50      67.50      66.50      67.50
+            anova               99.17      99.00      99.17      99.00
+F5A         dot                 99.67      99.33      99.67      99.33
+            radial              99.33      99.00      99.33      99.00
+            polynomial          91.00      92.67      91.00      92.67
+            multiquadric         1.50       1.33       1.50       1.33
+            epanechnikov        72.00      72.17      72.00      72.17
+            anova               99.50      99.50      99.50      99.50
+----------------------------------------------------------------------
+
+Payload sweep (dot kernel, automatic sampling, 10-fold)
+  payload         LSBR      LSBM       SVD       F5A
+  --------------------------------------------------
+  2%             56.50     57.33     94.67     57.33
+  5%             64.67     63.17     96.50     69.83
+  10%            74.00     75.33     97.67     86.50
+  25%            86.00     86.83     98.33     96.50
+  50%            91.83     91.00     98.33     99.33
+
+Wrote 212 results to /Users/admin/Desktop/test/audio_steganalysis/results/accuracy_esc50.csv
+Best overall: 100.00%  (F5A, dot kernel, linear sampling, SVM)

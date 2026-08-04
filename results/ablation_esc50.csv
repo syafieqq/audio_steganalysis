@@ -1,0 +1,19 @@
+experiment,feature_set,LSBR,LSBM,SVD,F5A
+halves,paper-mirror only (274),49.67,49.5,50.17,85.0
+halves,audio-specific only (63),86.33,85.5,98.33,60.0
+halves,full set (337),74.0,75.33,97.67,86.5
+single_group,mfcc_stats (26),88.0,87.33,96.33,57.33
+single_group,spectral_shape (10),62.5,62.67,98.33,59.17
+single_group,cooccurrence (25),50.17,49.83,50.5,89.17
+single_group,sample_difference_histogram (11),57.5,58.0,59.67,51.17
+single_group,global_histogram (11),50.17,50.0,49.67,76.17
+single_group,lsb_plane (6),57.83,56.17,55.83,52.33
+single_group,temporal_energy (6),55.0,55.17,55.67,50.17
+single_group,markov (81),49.67,50.17,50.0,61.17
+single_group,framiness (2),50.0,50.0,50.33,57.83
+single_group,dual_histogram (99),50.0,50.17,50.33,55.83
+single_group,individual_histogram (55),50.67,50.0,50.0,53.83
+single_group,residual_moments (4),50.0,50.17,50.0,51.17
+single_group,variation (1),50.0,49.83,50.0,50.67
+calibration,with calibration,74.0,75.33,97.67,86.5
+calibration,without calibration,58.83,59.5,90.33,77.83

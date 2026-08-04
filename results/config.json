@@ -1,0 +1,23 @@
+{
+  "sample_rate": 16000,
+  "duration": 2.0,
+  "frame_len": 512,
+  "calib_shift": 256,
+  "q_base": 48.0,
+  "q_slope": 12.0,
+  "hist_range": 5,
+  "n_individual_modes": 5,
+  "n_dual_modes": 9,
+  "cooc_range": 2,
+  "markov_range": 4,
+  "embedding_rate": 0.5,
+  "random_path": true,
+  "n_mfcc": 13,
+  "n_mel": 26,
+  "mfcc_frame": 512,
+  "mfcc_hop": 256,
+  "n_cover": 120,
+  "test_size": 0.3,
+  "n_folds": 10,
+  "seed": 20260803
+}

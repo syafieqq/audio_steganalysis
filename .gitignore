@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Downloaded / regenerated audio corpora (see fetch_corpus.py)
+corpora/
+
+# Reference paper PDF (not ours to redistribute)
+source/
